@@ -3,6 +3,7 @@ kind: Secret
 metadata:
   name: sns-secret
   namespace: sns
+# key 와 value 를 담는 일반적인 secret 타입
 type: Opaque
 stringData:
   db-username: snsuser
@@ -18,9 +19,11 @@ metadata:
   namespace: sns
 spec:
   replicas: 1
+  # 관리할 pod 에 매칭되는 label 정의
   selector:
     matchLabels:
       app: sns-app
+  # template 부터 Deployment 가 관리하는 pod 에 대한 정의
   template:
     metadata:
       labels:
@@ -67,7 +70,7 @@ spec:
                   name: sns-secret
                   key: rustfs-secret-key
             # 내부 클러스터 주소 IP 설정
-            # sns-app 에서 요청을 보내면 해단 클러스터 IP 를 통해 sns-recommend Service 로 가게됨
+            # sns-app 에서 요청을 보내면 해당 클러스터 IP 를 통해 sns-recommend Service 로 가게됨
             - name: RECOMMEND_BASE_URL
               value: http://sns-recommend.sns.svc.cluster.local:8080
             # sns-app 에서 Open Telemetry 컬렉터에 트레이스 전송을 하기 위해 Pod 가 실행되는 Node IP(status.hostIP 로 알 수 있음)를 환경변수로 설정
@@ -110,9 +113,13 @@ metadata:
   labels:
     app: sns-app
 spec:
+  # 클러스터 내부에서 접근하는 네트워크 요청을 매핑
   type: ClusterIP
+  # 해당 label 을 가진 pod 에 service 의 요청을 전달하겠다는 의미
   selector:
     app: sns-app
+  # port 는 service 가 요청을 받을 포트
+  # targetPort 는 선택한 pod 로 전달할 포트
   ports:
     - name: http
       port: 8080
