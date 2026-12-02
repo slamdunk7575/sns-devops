@@ -47,4 +47,4 @@ spec:
           port: 9001
 
 # 외부로부터 트래픽이 들어왔을때 어떤 service 로 라우팅 할지 규칙을 정해주는 명세
-# 외부에서 위의 3개만 접근할 수 있도록 라우팅
+# 외부에서 위의 3개만(sns-app, rustfs, rustfs-admin) 접근할 수 있도록 라우팅 (postgres, redis 는 sns-app 에서 요청, 외부x)

@@ -30,6 +30,17 @@ tolerations:
     operator: Exists
     effect: NoSchedule
 
+# providers:
+#  kubernetesGateway:
+#    enabled: true
+# 트래픽 경로 설정을 읽어올 방식으로 Kubernetes Gateway API 를 연동
+# Kubernetes Gateway 는 쿠버네티스가 제공하는 인터페이스 (그 구현체로 traefik 사용)
+
+# 컨트롤 플레인 노드에 traefik 을 배치하기 위해 ingress-ready: "true" 라벨 설정
+
+# tolerations(특정 노드에 어떤 리소스가 할당되는 것을 허용하는 정책) <-> taint(반대로 막는 정책)
+# -> 컨트롤 플레인 노드에 NoSchedule 속성(배치하지 말라는)이 있다면 허용해주라는 속성 (traefik 리소스 배치를 허용)
+
 # 확인: kubectl get gatewayclass
 # NAME      CONTROLLER                      ACCEPTED   AGE
 # traefik   traefik.io/gateway-controller   True       43h
