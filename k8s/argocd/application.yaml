@@ -1,3 +1,4 @@
+# 특정 Git 리포지토리와 클러스터 안의 리소스를 매칭해주는 리소스
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
@@ -8,6 +9,7 @@ metadata:
     - resources-finalizer.argocd.argoproj.io
 spec:
   # Argo CD 의 기존 프로젝트로 설정
+  # project 는 애플리케이션을 어떤 그룹으로 묶는 단위 (여러팀이 Argo CD 를 같이 사용할때 유용함)
   project: default
 
   # 변경을 감지하고 가져올 부분
@@ -26,8 +28,8 @@ spec:
   syncPolicy:
     automated:
       enabled: true      # 자동 동기화 사용 여부 (기본값: true)
-      prune: true        # Git에서 삭제된 리소스 → 클러스터에서도 삭제 (기본값: false)
+      prune: true        # Git 에서 삭제된 리소스 → 클러스터에서도 삭제 (기본값: false)
       selfHeal: true     # 클러스터 수동 변경 → Git 상태로 자동 복구 (기본값: false)
-      allowEmpty: false  # 리소스가 0개인 상태로의 sync 허용 여부 (기본값: false)
+      allowEmpty: false  # Git에서 리소스가 0개인 상태로의 sync 허용 여부 (기본값: false) (prune 설정과 함께 사용)
     syncOptions:
-      - CreateNamespace=true  # 위의 배포 대상이 없으면 생성하는 설정 (예: namespace: sns)
+      - CreateNamespace=true  # 위의 배포할 대상의 namespace 가 없으면 생성하는 설정 (예: namespace: sns)
