@@ -1,3 +1,5 @@
+# Prometheus Operator 가 ServiceMonitor 설정(어떤 앱의 지표를 읽은 것인지 적은 안내서)을 읽어서 Prometheus 에 반영
+# Prometheus 가 이 안내서에 정의된 sns-app 의 메트릭 지표를 수집함
 apiVersion: monitoring.coreos.com/v1
 kind: ServiceMonitor
 metadata:

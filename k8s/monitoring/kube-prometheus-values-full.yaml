@@ -34,9 +34,9 @@ defaultRules:
     nodeExporterAlerting: true
     # 예: 최근 5분동안 CPU 사용률, 메모리 사용류, 네트워크 사용량 같이 자주 쓰는 계산값을 주기적으로 수행하고 결과를 새 매트릭으로 저장 (활성화시 메모리 더 사용)
     nodeExporterRecording: true
-    # pod 와 node 의 연결정보, 노드별 CPU 코어수, 사용률, 메모리 합계 수집
+    # 노드별 연결정보, CPU 사용률, 메모리 합계 수집
     node: true
-    # 네트워크 인터페이스가 켜졌다 꺼졌다 하는걸 감지
+    # 네트워크 인터페이스의 반복적인 상태변화를 감지해서 경보를 보내는 옵션
     network: true
-    # 노드별 CPU 사용량, 네트워크 송수신량, 클러스터 전체 CPU 사용률 등을 미리 계산해서 저장
+    # 클러스터 전체 CPU 사용률, 네트워크 송수신량 등을 미리 계산해서 저장
     kubePrometheusNodeRecording: true

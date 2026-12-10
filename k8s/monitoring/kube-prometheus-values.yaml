@@ -1,6 +1,9 @@
 prometheus:
   prometheusSpec:
     # 직접 만든 서비스 모니터가 helm 설치 이름에 의존하지 않고 연결하는 설정
+    #   labels:
+    #    release: prometheus
+    # 원래는 위 설정이(servicemonitor.yaml 에 있음) 있어야만 등록될 수 있는데 없어도 서비스 모니터가 등록될 수 있도록 하는 옵션
     serviceMonitorSelectorNilUsesHelmValues: false
     # 다른 도구가 보내는 매트릭도 Prometheus 받아서 저장하는 옵션
     # Prometheus -> app 을 조회해서 매트릭을 수집해오는 상태라서 필요없지만,
@@ -26,6 +29,7 @@ grafana:
 nodeExporter:
   enabled: false
 
+# 쿠버네티스 안의 리소스들(Controller Manager, Scheduler, Proxy, Etcd 등) 메트릭 측정 설정
 kubeControllerManager:
   enabled: false
 

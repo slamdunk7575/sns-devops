@@ -9,7 +9,9 @@ spec:
       namespace: traefik
   hostnames:
     - grafana.localhost
-  # monitoring 네임스페이스 안에 grafana 기본 서비스 이름(prometheus-grafana)에 포트 80 연결
+  # 기존 traefik 네임스페이 안의 traefik-gateway 에 라우팅을 연결함
+  # 즉, 외부에서 grafana.localhost 로 접속 요청했을때
+  # monitoring 네임스페이스 안에 grafana 기본 service 이름(prometheus-grafana)에 포트 80 연결
   rules:
     - backendRefs:
         - name: prometheus-grafana
@@ -27,7 +29,7 @@ spec:
       namespace: traefik
   hostnames:
     - prometheus.localhost
-  # monitoring 네임스페이스 안에 prometheus 기본 서비스 이름(prometheus-kube-prometheus-prometheus)에 포트 9090 연결
+  # monitoring 네임스페이스 안에 prometheus 기본 service 이름(prometheus-kube-prometheus-prometheus)에 포트 9090 연결
   rules:
     - backendRefs:
         - name: prometheus-kube-prometheus-prometheus
