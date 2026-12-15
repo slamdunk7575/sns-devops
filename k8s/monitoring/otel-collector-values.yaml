@@ -1,20 +1,22 @@
 # 데몬셋이란? 배치 가능한 각 노드(현재 2개)에 OpenTelemetry 컬렉터를 하나씩 실행
-# 각 노드에서 실행되는 pod 에 데몬셋이 적용되어 로그를 수집
+# 각 노드에서 실행되는 pod 에 1:1 맵핑되는 OpenTelemetry 컬렉터 데몬셋 pod가 로그를 수집
 mode: daemonset
 
 image:
   repository: otel/opentelemetry-collector-contrib
   tag: "0.158.0"
 
+# OpenTelemetry 헬름 차트가 해당 설정과 쿠버네티스 리소스를 함께 구성하는 옵션
 # 헬름 차트가 제공하는 설정 묶음에서 컨테이너 pod 로그 파일을 수집하는 설정
 presets:
+  # 특정 노드의 컨테이 로그 파일을 수집하는 옵션
   logsCollection:
     enabled: true
     # 컬렉터 자신의 로그도 발생할 수 있는데 제외시키는 설정
     includeCollectorLogs: false
     # 파일을 어디까지 읽었는지 체크포인트는 노드 디스크에 저장
     storeCheckpoints: true
-  # 로그에 쿠버네티스 출처 정보를 붙이는 설정 활성화 (예: pod, namespace, node, image 등 정보 추가됨)
+  # 로그에 쿠버네티스 출처 정보를 붙이는 설정 활성화 (예: pod, namespace, node, pod 안의 컨테이너, 컨테이너가 사용하는 image 등 정보 추가됨)
   # pod 에 붙은 label 값 추출
   #   template:
   #    metadata:
@@ -25,6 +27,7 @@ presets:
   # log_file_path: /var/log/pods/sns_sns-app-58f96c84d4-t7jj8_ab900c1d-7810-4a30-b9ec-a9896da5a385/sns-app/3.log (워커 노드의 해당 경로에 로그 쌓임)
   kubernetesAttributes:
     enabled: true
+    # 연결된 pod 의 모든 라벨을 리소스 속성으로 추가
     extractAllPodLabels: true
     extractAllPodAnnotations: false
 
@@ -54,7 +57,12 @@ ports:
   zipkin:
     enabled: false
 
-# OpenTelemetry 컬렉터 내부 config 설정
+  # OpenTelemetry 컬렉터 내부 config 설정
+  # OpenTelemetry Collector 파이프라인은 수신 -> 가공 -> 전송 순으로 동작함
+  # 수신: 노드 로그 파일, JSON 로그 해석
+  # 가공: 출처 정보 추가, 메모리 보호와 묶음 처리
+  # 전송: Loki 로 전달, 중앙 저장소에 보관
+  # receivers(수신), processors(가공), exporters(전송)
 config:
   # 데이터 받아오는 receivers 설정
   receivers:
@@ -82,10 +90,11 @@ config:
 
       # move 는 데이터를 가공하는것
       # attributes.app.service_name 으로 들어오는 필드의 경우 resource["service.name"] 으로 바꿔줌
-      # attributes.app 에 있는 속성들을 message 는 body 로 바꿈
-      # stack_trace 는 exception_stacktrace 로 바
-
-      # remove 는 다 옮기고 나서 attributes.app 임시 저장소 삭제
+      # app, traceId, spanId 속성이 있다면, trace_id 에 traceId 값을 span_id 에는 spanId 값을 넣어줌
+      # attributes.app 에 있는 message 값들은 body 로 옮김
+      # stack_trace 는 속성은 exception_stacktrace 로 옮김
+      # attributes.app.logger_name 은 attributes.logger_name 옮김
+      # remove 는 다 옮기고 나서 attributes.app 임시 저장 필드 삭제
       operators:
         - type: container
           id: container-parser
@@ -138,28 +147,27 @@ config:
       tls:
         insecure: true
 
-  # OpenTelemetry Collector 파이프라인은 수신 -> 가공 -> 전송 순으로 동작함
-  # 수신: 노드 로그 파일, JSON 로그 해석
-  # 가공: 출처 정보 추가, 메모리 보호와 묶음 처리
-  # 전송: Loki 로 전달, 중앙 저장소에 보관
-  # receivers(수신), processors(가공), exporters(전송)
-  # processors 에서 OpenTelemetry 컬렉터를 설치할때 미리 제공해주는 특성으로 가공을 적용
-  # - memory_limiter: 메모리가 부족할때 잠시 요청을 덜 받도록 하는 설정
-  # - k8s_attributes: 쿠버네티스 특징을 추가
-  # - batch: 전송할때 효율적으로 여러개를 묶어서 전송하는 배치 옵션
   # OpenTelemetry 컬렉터도 metrics, traces 를 전달할 수 있음
   # 여기서는 metrics 은 prometheus 를 사용 -> prometheus 는 OpenTelemetry 컬렉터 같은 수집기가 자체 내장되어 있음
 
+  # service 에서 파이프라인 구성
+  # processors 에서 OpenTelemetry 컬렉터를 설치할때 미리 제공해주는 특성으로 가공을 적용
+  # - memory_limiter: 메모리가 부족할때 잠시 요청을 덜 받도록 하는 설정
+  # - k8s_attributes: 위의 kubernetesAttributes 설정 활성화로 쿠버네티스 정보를 추가
+  # - batch: 전송할때 효율적으로 여러개를 묶어서 전송하는 배치 옵션
+
+  # OpenTelemetry 컬렉터는 log 뿐만 아니라 metrics, traces 도 같이 수행할 수 있음
+  # 프로젝트에서 metrics 은 별도로 Prometheus 가 담당 (Prometheus 자체가 loki 처럼 저장소 역할도 하면서 OpenTelemetry 컬렉터도 담당할 수 있기 때문)
   # metrics 에서는 Service Monitor 를 등록하고 그 설정을 Operator 가 읽어 Prometheus 에 등록되도록 했음
-  # 그래서 Prometheus 직접 sns 앱을 조회하면서 메트릭을 수집)
+  # 그래서 Prometheus 직접 sns 앱을 조회하면서 메트릭을 수집
   # logs 는 loki 가 직접 sns 앱을 조회하는게 아니라
   # 중간에 OpenTelemetry 컬렉터를 거쳐서 로그 데이터를 수신, 가공해서 loki 로 전달함
   service:
     pipelines:
       logs:
-        receivers: [filelog]
-        processors: [memory_limiter, k8s_attributes, batch]
-        exporters: [otlphttp/loki]
+        receivers: [ filelog ]
+        processors: [ memory_limiter, k8s_attributes, batch ]
+        exporters: [ otlphttp/loki ]
       metrics: null
       traces:
         # 위의 receivers 에 정의한 otlp 사용
