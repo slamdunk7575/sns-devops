@@ -1,12 +1,15 @@
 # SingleBinary 란? 로그의 저장과 조회 기능을 하나의 loki 프로세스(pod 하나)에서 실행
 # 보통 대규모 운영을 할때는 Distributed Mode 로 설정
+# simple scaleable 는 트래픽 성격에 맞춰 아래 read, write, backend 기능을 분리해서 실행
 deploymentMode: SingleBinary
 
 loki:
-  # tenant 기능을 끔
+  # tenant 기능을 끔 (멀티 tenant 모드를 끄고 단일 tenant 모드 사용)
   # tenant 란? 다른 리소스가 접근하는 것을 차단하는 정책
+  # 여러 팀의 로그를 하나로 관리한다고 할때 true 해서 각각 tenant 별로 로그를 별도 관리할 수 있음
   auth_enabled: false
   commonConfig:
+    # 로그 데이터를 1개 복제본으로 저장 (원본 포함 설정으로 1 은 원본만 있고 복제는 안함)
     replication_factor: 1
   # storage 를 filesystem 으로 설정하면 워커노드에 바로 적재
   # 보통 외부 저장소(예: AWS S3)를 연결해서 저장
@@ -14,7 +17,8 @@ loki:
     type: filesystem
   # 임의의 날짜 기준으로 인덱스를 tsdb 방식(타임시리즈 데이터베이스)으로 저장
   # 로그 조회시 시간순으로 조회하면 효과적이기 때문에 날짜 기준으로 인덱스를 설정
-  # 인덱스를 예: 24시간 단위로 나눔
+  # schema 는 loki 의 저장 스키마가 제공되는 버전 13 사용
+  # index 는 24시간 단위로 나눔
   schemaConfig:
     configs:
       - from: "2025-04-01"
@@ -25,7 +29,7 @@ loki:
           prefix: loki_index_
           period: 24h
   limits_config:
-    # 로그레벨, Trace ID 같은 부가 필드를 함께 저장하는 설정
+    # 본문 외에 구조화된 메타데이터(예: 로그레벨, Trace ID)를 함께 저장하는 설정
     allow_structured_metadata: true
   # 비슷한 로그를 패턴으로 묶는 기능
   # 아래 예시의 공통 부분을 패턴으로 묶을 수 있음 (예: 게시글 조회 실패 postId:<_>)
@@ -48,7 +52,7 @@ singleBinary:
       memory: 448Mi
 
 # 조회, 쓰기 기능 or 로그 수신 기능만 따로 실행하는 목표 설정도 할 수 있음
-# backend 는 저장소 관리 기능 같은 내부 배포 설정을 따로 할 수 있음
+# backend 는 저장소 관리 기능 같은 내부 배포 설정을 따로 할 수 있음 (압축, 인덱스 관리 같은 백그라운드 작업)
 read:
   replicas: 0
 write:
@@ -62,10 +66,13 @@ minio:
 # traefik 게이트웨이 사용하므로 비활성화
 gateway:
   enabled: false
+# 로그 캐시를 chunk 하는 옵션 비활성화
 chunksCache:
   enabled: false
+# 쿼리 결과를 캐시해서 빠르게 조회하는 옵션 비활성화
 resultsCache:
   enabled: false
+# 테스트 로그를 보내고 조회를 해서 loki 의 동작을 점검하는 옵션 비활성화
 lokiCanary:
   enabled: false
 test:
