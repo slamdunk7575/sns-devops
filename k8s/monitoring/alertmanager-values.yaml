@@ -33,7 +33,7 @@ alertmanager:
     receivers:
       - name: "null"
       - name: slack
-        # send_resolved: true -> 경보가 발생했을때 뿐만 아니라 해소됬을때도 받고 싶은 경우 true 설
+        # send_resolved: true -> 경보가 발생했을때 뿐만 아니라 해소됬을때도 받고 싶은 경우 true 설정
         slack_configs:
           - channel: "#alerts"
             send_resolved: true

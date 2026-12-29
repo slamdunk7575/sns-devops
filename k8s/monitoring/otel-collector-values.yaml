@@ -16,7 +16,7 @@ presets:
     includeCollectorLogs: false
     # 파일을 어디까지 읽었는지 체크포인트는 노드 디스크에 저장
     storeCheckpoints: true
-  # 로그에 쿠버네티스 출처 정보를 붙이는 설정 활성화 (예: pod, namespace, node, pod 안의 컨테이너, 컨테이너가 사용하는 image 등 정보 추가됨)
+  # 로그에 쿠버네티스 출처 정보를 붙이는 설정 활성화 (예: pod, namespace, node, pod 안의 컨테이너, 컨테이너가 사용하는 image 이름과 tag 등 label 정보 추가됨)
   # pod 에 붙은 label 값 추출
   #   template:
   #    metadata:
@@ -81,14 +81,15 @@ config:
     filelog:
       # CRI 로그 봉투를 벗긴 뒤 sns-app의 JSON 본문을 읽습니다.
 
-      # 오퍼레이터가 container 타입에 대해서는 container-parser 라는 아이디를 붙임
-      # 즉, 컨테이너는 pod 같은 컨테이너 런타임의 로그 형식을 해석해서 로그로부터 어떤 본문과 출처를 추출
+      # type: container 는 pod 같은 컨테이너 런타임의 로그 형식을 해석해서 로그로부터 어떤 본문과 출처를 추출
       # sns 앱에서 로그를 json 형식으로 만듦
+      # 오퍼레이터가 container 타입에 대해서는 container-parser 라는 아이디를 붙임
 
-      # json_parser 는 json 형식을 찾고(예: resource["k8s.container.name"] == "sns-app" and body matches "^\\{")
-      # attributes.app 라는 json 의 임시공간을 만들고 여기에 timestamp, 에러 심각도(severity) 등을 가져
+      # type: json_parser 는 json 형식을 찾고(예: resource["k8s.container.name"] == "sns-app" and body matches "^\\{")
+      # attributes.app 라는 json 임시공간(위의 JSON 로그 값들이 들어있음)을 만들고
+      # 여기에 timestamp(App 기록한 시간), 에러 심각도(로그 레벨)을 가져와서 각 timestamp, severity 값에 넣어줌
 
-      # move 는 데이터를 가공하는것
+      # type: move 는 데이터를 가공하는것
       # attributes.app.service_name 으로 들어오는 필드의 경우 resource["service.name"] 으로 바꿔줌
       # app, traceId, spanId 속성이 있다면, trace_id 에 traceId 값을 span_id 에는 spanId 값을 넣어줌
       # attributes.app 에 있는 message 값들은 body 로 옮김
